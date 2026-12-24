@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://0.peerjs.com wss://0.peerjs.com; img-src blob: data:; script-src 'sha256-kYv9p/ToLSeQpW9F8RL48VOu3PHpLzroL97k03nKFgA='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://mango-inbox-bbf0ec8ab6.photo-queue.workers.dev https://0.peerjs.com wss://0.peerjs.com; img-src blob: data:; script-src 'sha256-HFETwGZIrY8phGY+a6EUYveo2SpdNqqFVSr/x2JR9w0='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>Mango Watch</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f5ed;color:#18392f;font:16px/1.55 system-ui,sans-serif}
@@ -44,7 +44,7 @@ section button,.pick{display:block;position:relative;background:#14543f;color:wh
 </section>
 <section>
 <h2>ઘરે ફોટા મોકલો</h2>
-<p>કમ્પ્યુટર પર “Receive photos” દબાવો. બંને પાનાં ખુલ્લાં રાખો.</p>
+<p id="delivery">કમ્પ્યુટર પર “Receive photos” દબાવો. બંને પાનાં ખુલ્લાં રાખો.</p>
 <label><input type="checkbox" id="syncConsent" style="width:auto"> સાચવેલા અને નવા ફોટા તથા નોંધો પરિવારના કમ્પ્યુટર પર મોકલવા અને મોડેલ સુધારવા માટે રાખવા સંમતિ છે.</label>
 <button id="syncNow" disabled>બાકી ફોટા મોકલો</button>
 <p id="syncMessage" role="status"></p>
@@ -93,11 +93,12 @@ async function openReport(){
  if(!location.hash) return;
  const raw=bytes(location.hash.slice(1).replace(/-/g,'+').replace(/_/g,'/'));
  const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
- const payload=bytes('5w6JOP32ZcIS2FE7HdGlWaGZGGLlhkz0AXG55tq15OT7R6lCKU8F1F6PB3zghkDNJ1nQ1Wz4a/3c9ouXzQasDT+/lDZmVN1gJdL/BaXh6+pmUWDMJIxM35qj9O2PZtVCNuloXCdJjvKl36urdWQ7TJawluOMypTASIgG1f56TMYNYSkMe6P/N9y4N632QMp7XvHu0OWwT6wezyFxG2XfEe+jtlmk9AU/jaA3rtu9aNn9995uiEIRoer1RB+cf1xDNKAhV05dlwFKIBmU2s095oQ0wQ5WYpgA1DYXFAjahMQLTc4GfJAovdTOIv3YqhLjtV5h6y2oAuFubX/CyPUhdPrecr/Zrxobot8GwxUuf5Pi1Q0ZIw9Kq+sB1W/hXVJdYNhoXeYnQXb/Uh5ahkzK+V1UnyxORkmwbrAxvOVNhfMzqHylK25QgifTHn7/5OLV6bMcCvkF9EPNwX6AagpjkMC28tIFbwurueatxqLqB8bGB61W2dwAwkga2SktcgzAS8KteojD+QUug8UZQ6J887NRKx+mAWwVEhMBPlL1o40Agcd7eL43uvQ2sa6roZf+nbAsGYuoiurltwPcOSDxEydLhA1Wp19l2KKpRsRdZcEFR4KOwRUrIvLjTENUeXUULQEXS/j+r3vYRDUsm1FtHtX49aBWgDWzuse0t9hmUIvnvn4IY6Od8p1MVOCNQP3g+Mx9uRJ7LCWAdYysYUHWmI0972MaifVcQj2n21ji5sMaMTCC1w+rOR9Eam/OTvaJA6a/B3pTjZU2slh9an7G0tTVU/tv74Mw7v2CYw8jXZhciCL04Ju4gN4hmjCtJW74EkX5C1EyPeAg6BFho0Utp47zzo1oWh0CN36T1JZaDoUhc4+D3OBjeV7EucEVQCon6nvur0qu5d4IKjyLkSxli1GzkYiFjQhjlDvMcTBQKZigEKEN1TTE9Cu1yZFa35HpENxfNx8xejVzNTdHBbY2+V8Nk3EKlN8mTniHkvCymJhoMPIyDBSY9Ue8gy4kurG4TBvd547BmmOh9N1xmxvSiNrgbINNX3asiBO2UpIbP1exFLNQj88ieYXSpeflhzQk1KwVpjPDtvOdnzL5MFEjjz18d9I2dVSBf79TugaxB09gdJqdNGHcqMhZTjWuek3TKYDeRVd7i82qkg1G');
+ const payload=bytes('YPGer17t9LdKWkPtJEoZfF3Oj0Gs3Uf4y4sER+FBapRjMHT6w7mIDp6Py+HoB6dqcFrdWEokMT0I9JqUXcEa9qkdZrHWHY+j1Q+ROYC5LjiHel7+cuPG44ytQkWWzZt2YtKf9ZyOeQCy5wrpFI49CNzL3GfIXCOoR9O02LhPgUNinMJMv/Ej0K74J+39tzyRXUysUKnO+rouj5BW6x2q1sOkX+GFd4CTYvARmNCSeb2BOZzcmozFd8qgTC9ijqSf8obT3+565lWbrrByVjS6Re82Ib9tIP8uZHiqUJJe71+lDG09xletZHzvIkR/XkYaO48Hu2VGhu+0ZWNnZ69rKDrgtZPIj93BIUdeItfooGVOwu9URKhcu9Bsj+bZ0iaxJDMkGbOdUwgwCzuMw9vNwHEtVY/qrkKPvM247cgOQMB0OSg3ntob8Hlwse9okndHiW1OVfKnXhyY8OcNj97Qo4wgQ0q+hwms6j6rx16luUGEr3oTJta7qB7IfTbsxQ6TbSAP6+xDRTKo4guFcq6AkRQmoMcqeQscyaThJ88awk4FsECHdAl3zbDFd7gXHHidR0SCNWfTmGQsW7bZWd9fqr12mZfuKXgNTHIbE2f8ywyCG+2ufIGdPzNPEvVkOHuByyoXTTlQpAodmmYwCOTqUt6vf3iXy1ifKdD4xMB0zYkHSjaz4cbcluhSJIwQ8PUO9EdCXIo06FuG9cIAQtADnFg8SkVJZSO+YH6eD0Nx+Qv76wx5bJORuVECFQnoTnvXnPa8UxOUsN+nusux/GxOXWa/1Tj1PRb3Qdp7zKm0Js6wigvQ2yaPr5c9oBq0oF1k3xpLSlezxW5WAFVGKS0SAbFvOvHa9qnjnSHFjyOb42c9veQP5nWaxW2F7hoRvNQgIVpgHmmJ2g2vqkeJo4j2aA9Ngd6tmsJvizb1q25MoUm0TncnnkVR+PS9/r9k7QRfHD2a2z9//bg1lzjjPWu2cZ2jTCX8g1JALPySpOpXm6zCao9jXWOgGytHBUthAwe37vaePgnkSoTm46s3NNQ1UFKCSWMQ/JQKdQHleaqiMEbPFcx2nMYwviiZJjzS3fsME3sIZtmjXdy8A86ZqpAn05IYshS4U+/EykWUkrLu9VJr4dsCk+awamDsHp9W8NFlY32rU0l3c5ZLKXWb');
  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:payload.slice(0,12)},key,payload.slice(12));
  show(JSON.parse(new TextDecoder().decode(plain)));
  startDiary(raw);
 }
+const inboxURL="https://mango-inbox-bbf0ec8ab6.photo-queue.workers.dev";
 /*Copyright (c) 2015 Michelle Bu and Eric Zhang, http://peerjs.com
 
 (The MIT License)
@@ -195,10 +196,38 @@ async function photoSync(raw,records,transaction,unseal,selected){
     a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
   };
   let peer;
+  let uploading=false;
+  const permission=receiver+(inboxURL?'-cloud':'');
+  if(inboxURL)get('delivery').textContent='કમ્પ્યુટર બંધ હોય ત્યારે પણ ફોટા મોકલી શકો છો. ફોટા સુરક્ષિત રીતે Cloudflare પર રહેશે. કમ્પ્યુટરમાં સાચવ્યા પછી ત્યાંથી કાઢી નાખવામાં આવશે.';
+  async function queuePhotos(){
+    if(uploading)return;
+    uploading=true;
+    send.disabled=true;
+    try{
+      const token=await hash(new Uint8Array([...new Uint8Array(bits),...enc.encode('write')]));
+      for(const r of records){
+        if(!consent.checked)return;
+        if(r.sent)continue;
+        const row=await transaction('readonly',s=>s.get(r.id));
+        if(row.sent){r.sent=true;continue}
+        const {body,ack}=await packet(r,await unseal(row.photo));
+        if(!consent.checked)return;
+        status('ફોટો મોકલાઈ રહ્યો છે. પૂરું થાય ત્યાં સુધી પાનું ખુલ્લું રાખો.');
+        const result=await fetch(inboxURL+'/'+ack,{method:'PUT',body,
+          headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(60000)});
+        if(!result.ok)throw Error();
+        await transaction('readwrite',s=>s.put({...row,sent:true,queued:true},r.id));
+        r.sent=true;
+      }
+      status('ફોટા મોકલાયા છે. કમ્પ્યુટર પર પાનું ખોલતાં ફોટા આપમેળે મળશે.');
+    }catch{status('બાકી ફોટા ફોનમાં સુરક્ષિત છે. ઇન્ટરનેટ મળે ત્યારે પાનું ફરી ખોલો.')}
+    finally{uploading=false;send.disabled=!consent.checked}
+  }
   const failed='ફોટા આ ફોનમાં છે. બંને પાનાં ખોલીને ફરી પ્રયત્ન કરો અથવા સુરક્ષિત ફાઇલ મોકલો.';
   async function sync(){
     if(peer||!consent.checked)return;
     if(!records.length)return status('પહેલાં ફોટો સાચવો.');
+    if(inboxURL)return queuePhotos();
     if(records.every(r=>r.sent))return status('બધા ફોટા કમ્પ્યુટર પર સાચવ્યા છે.');
     send.disabled=true;
     const p=peer=new Peer(crypto.randomUUID(),{secure:true});
@@ -238,10 +267,10 @@ async function photoSync(raw,records,transaction,unseal,selected){
       c.on('error',()=>stop(failed));
     });
   }
-  try{consent.checked=localStorage.getItem(receiver)==='yes'}catch{}
+  try{consent.checked=localStorage.getItem(permission)==='yes'}catch{}
   send.disabled=!consent.checked;
   consent.onchange=()=>{
-    try{localStorage.setItem(receiver,consent.checked?'yes':'no')}catch{}
+    try{localStorage.setItem(permission,consent.checked?'yes':'no')}catch{}
     send.disabled=!consent.checked;
     if(!consent.checked){peer?.destroy();peer=null;status('ફોટા મોકલવાનું બંધ છે.');return}
     sync();
