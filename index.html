@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="gu">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-FvcRGAUhqlqWtJtapxt5zPt/aJM7def9YsqZYoWumbw='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Mango Watch</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5ed;color:#18392f;font:16px/1.55 system-ui,sans-serif}
+main{max-width:690px;margin:auto;padding:16px}header,section{border-radius:20px;margin:0 0 14px;padding:20px;background:white}
+header{background:#123e33;color:white}header small{color:#ffda82;letter-spacing:2px;font-weight:bold}
+h1,h2,p{margin:5px 0}h1{font-size:28px}h2{font-size:19px}small,footer{font-size:13px;color:#51685f}
+#temp{font:44px Georgia,serif;margin:10px 0}#notice{background:#ffedc6;color:#583900}button{float:right;background:#ffffff21;border:1px solid #ffffff55;border-radius:10px;padding:8px 12px;color:white;font:inherit}
+table{width:100%;font-size:14px;text-align:right;border-collapse:collapse}td,th{padding:8px 0;border-bottom:1px solid #e7eae2}td:first-child,th:first-child{text-align:left}
+canvas{width:100%;max-width:290px;display:block;margin:14px auto;background:#f3f5ed;image-rendering:pixelated}
+#bars{display:flex;align-items:end;gap:4px;margin:16px 0}#bars div{flex:1;text-align:center;font-size:12px}i{display:block;margin:4px auto;background:#277156;border-radius:4px;width:75%}footer{text-align:center}
+</style>
+<main>
+<header><button id="reload">↻ ફરી જુઓ</button><small>MANGO WATCH</small><h1>આપણી વાડી</h1>
+<p id="stamp">ખાનગી લિંકથી ખોલો · Open your private link</p></header>
+<div id="report" hidden>
+<section id="notice"><h2>આજની તપાસ</h2><div id="tips"></div></section>
+<section><h2>હવામાન</h2><div id="temp"></div><p id="now"></p><small id="time"></small>
+<table><thead><tr><th>તારીખ</th><th>તાપમાન °C</th><th>વરસાદ mm</th></tr></thead><tbody id="days"></tbody></table>
+<p id="cool"></p></section>
+<section><h2>વાડીની હરિયાળી · NDVI</h2><p id="delta"></p><canvas id="map" aria-label="વાડીનો NDVI નકશો"></canvas>
+<small>ઉત્તર ઉપર છે. ઘેરો લીલો રંગ વધુ હરિયાળી બતાવે છે. રાખોડી ભાગની માહિતી નથી.</small>
+<div id="bars"></div><small id="coverage"></small></section>
+<footer>માત્ર વાંચવા માટે · Open-Meteo · Copernicus Sentinel-2<br>આ ખાનગી લિંક બીજાને મોકલશો નહીં.</footer>
+</div></main>
+<script>
+const get=id=>document.getElementById(id);
+get('reload').onclick=()=>location.reload();
+const date=s=>s.slice(8,10)+'/'+s.slice(5,7);
+const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+function show(d){
+ const today=new Date(Date.now()+19800000).toISOString().slice(0,10);
+ get('stamp').textContent='છેલ્લી તપાસ · '+new Date(d.checked).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST';
+ const tip=t=>{const p=document.createElement('p');p.textContent=t;get('tips').append(p)};
+ const stale=d.metFailed||d.days[0].date!==today;
+ if(stale) tip('હવામાનની નવી માહિતી ઉપલબ્ધ નથી. નીચેની તારીખ તપાસો.');
+ else {
+   if(d.days.slice(0,2).some(v=>v.chance>=50||v.rain>0)) tip('વરસાદની શક્યતા છે. પિયત પહેલાં જમીનનો ભેજ તપાસો.');
+   const cool=d.days.find(v=>Number.isFinite(v.low)&&v.low<17);
+   if(cool) tip(date(cool.date)+'ના રોજ લઘુતમ તાપમાન '+cool.low+'°C રહેવાની આગાહી છે. ડાળીની ટોચે મોર તપાસો.');
+ }
+ const m=d.now;
+ get('temp').textContent=m.temperature_2m+'°C';
+ get('now').textContent='ભેજ '+m.relative_humidity_2m+'% · પવન '+m.wind_speed_10m+' km/h';
+ get('time').textContent=m.time.replace('T',' ')+' IST';
+ for(const v of d.days){
+   const row=get('days').insertRow();
+   for(const t of [date(v.date),(v.low??'—')+' – '+(v.high??'—'),v.rain??'—']) row.insertCell().textContent=t;
+ }
+ get('cool').textContent='છેલ્લા 30 દિવસમાં 17°Cથી ઓછી લઘુતમ તાપમાનવાળી રાતો · '+d.cool;
+ const last=d.pair.values.at(-1),prior=d.pair.values.at(-2);
+ const old=d.sceneFailed||Date.parse(today)-Date.parse(last[0])>14*86400000;
+ if(old) tip('ઉપગ્રહનું નવું ચિત્ર તપાસો. જૂની માહિતી નીચે છે.');
+ if(prior&&d.pair.count>=Math.max(10,d.total/2)){
+   get('delta').textContent=date(prior[0])+' → '+date(last[0])+' · '+prior[1].toFixed(3)+' → '+last[1].toFixed(3)+' · '+d.pair.count+' પિક્સેલ';
+   if(!old&&last[1]-prior[1]<=-.05) tip('હરિયાળી ઘટી છે. પાન અને જમીનનો ભેજ તપાસો. આ રોગનું નિદાન નથી.');
+ }else get('delta').textContent='સરખામણી માટે પૂરતી માહિતી નથી.';
+ if(!get('tips').childElementCount) tip('આ અઠવાડિયે એ જ ઝાડની ડાળીઓ અને પાન તપાસો.');
+ const canvas=get('map'),buf=new DataView(bytes(d.map).buffer);
+ canvas.width=d.w;canvas.height=d.h;
+ const ctx=canvas.getContext('2d');
+ for(let i=0;i<d.w*d.h;i++){
+   const v=buf.getUint16(2*i,true)-1;
+   if(v<0) continue;
+   const f=Math.max(0,Math.min(1,(v-128)/95));
+   ctx.fillStyle=v?'hsl('+(34+124*f)+' 53% '+(70-49*f)+'%)':'#aaa';
+   ctx.fillRect(i%d.w,Math.floor(i/d.w),1,1);
+ }
+ for(const [day,n] of d.trend.values){
+   if(n===null) continue;
+   const col=document.createElement('div'),bar=document.createElement('i');
+   bar.style.height=Math.max(1,n*150)+'px';col.append(n.toFixed(2),bar,date(day));get('bars').append(col);
+ }
+ get('coverage').textContent='બધી તારીખે સ્પષ્ટ દેખાતા '+d.trend.count+' / '+d.total+' પિક્સેલની સરખામણી. છેલ્લી બે તારીખ માટે વધુ પિક્સેલ મળી શકે છે.';
+ get('report').hidden=false;
+}
+async function openReport(){
+ if(!location.hash) return;
+ const raw=bytes(location.hash.slice(1).replace(/-/g,'+').replace(/_/g,'/'));
+ const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+ const payload=bytes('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');
+ const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:payload.slice(0,12)},key,payload.slice(12));
+ show(JSON.parse(new TextDecoder().decode(plain)));
+}
+openReport().catch(()=>get('stamp').textContent='આ લિંકથી માહિતી ખૂલી નથી. પૂરી ખાનગી લિંક તપાસો.');
+</script>
+</html>
